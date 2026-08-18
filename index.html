@@ -1,0 +1,2084 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FUNCTION LAB - Komposisi & Invers Fungsi (JSIT Terpadu)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            dark: '#0f172a',
+                        },
+                        tealBrand: {
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                        },
+                        gold: {
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Geometric Islamic Pattern Background Overlay */
+        .bg-islamic-pattern {
+            background-image: radial-gradient(#0ea5e9 0.75px, transparent 0.75px), radial-gradient(#0ea5e9 0.75px, #f8fafc 0.75px);
+            background-size: 30px 30px;
+            background-position: 0 0, 15px 15px;
+            opacity: 0.95;
+        }
+
+        /* Glassmorphism Card */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+
+        /* Animated pulse ring */
+        @keyframes pulse-border {
+            0% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(14, 165, 233, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0); }
+        }
+        .pulse-active {
+            animation: pulse-border 2s infinite;
+        }
+
+        /* Flow machine animations */
+        @keyframes flowBall {
+            0% { transform: translateX(0) scale(0.8); opacity: 0; }
+            20% { opacity: 1; transform: translateX(50px) scale(1); }
+            80% { opacity: 1; transform: translateX(250px) scale(1); }
+            100% { opacity: 0; transform: translateX(300px) scale(0.8); }
+        }
+        .animate-flow {
+            animation: flowBall 1.8s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-slate-50 antialiased selection:bg-sky-500 selection:text-white">
+
+    <script>
+        // Simple Web Audio API Synthesizer for sound feedback (No external audio file dependencies)
+        const SoundFX = {
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            },
+            playCorrect() {
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(523.25, now); // C5
+                osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.1); // E5
+                osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.2); // G5
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.35);
+            },
+            playWrong() {
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now); // A3
+                osc.frequency.exponentialRampToValueAtTime(164.81, now + 0.25); // E3
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            },
+            playBadge() {
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+                    gain.gain.setValueAtTime(0.1, now + idx * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.3);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.08);
+                    osc.stop(now + idx * 0.08 + 0.3);
+                });
+            }
+        };
+    </script>
+
+    <!-- TOP NAVBAR (Visible after identity login) -->
+    <header id="top-navbar" class="hidden sticky top-0 z-40 bg-slate-900 text-white shadow-lg border-b border-slate-800 transition-all">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Brand / Logo -->
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-500 to-teal-400 flex items-center justify-center text-white shadow-md">
+                    <i class="fa-solid fa-flask-vial text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg tracking-tight text-white flex items-center gap-2">
+                        FUNCTION LAB
+                        <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/30">JSIT TERPADU</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">Komposisi & Invers Fungsi Kelas XI</p>
+                </div>
+            </div>
+
+            <!-- User Info & Gamification Summary -->
+            <div class="flex items-center space-x-3 sm:space-x-6">
+                <!-- User Profile Badge -->
+                <div class="hidden md:flex items-center space-x-2 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700">
+                    <div class="w-7 h-7 rounded-full bg-sky-500/20 text-sky-400 flex items-center justify-center font-bold text-xs border border-sky-500/40" id="nav-user-avatar">
+                        A
+                    </div>
+                    <div class="text-xs">
+                        <div class="font-semibold text-slate-200" id="nav-user-name">Ahmad</div>
+                        <div class="text-slate-400" id="nav-user-class">XI IPA 2</div>
+                    </div>
+                </div>
+
+                <!-- Points Widget -->
+                <div class="flex items-center space-x-1.5 bg-amber-500/10 px-3 py-1.5 rounded-lg border border-amber-500/30">
+                    <i class="fa-solid fa-coins text-amber-400 text-sm"></i>
+                    <span class="font-bold text-sm text-amber-300" id="nav-points">0</span>
+                    <span class="text-xs text-amber-400/80 hidden sm:inline">Poin</span>
+                </div>
+
+                <!-- Level Badge -->
+                <div class="hidden sm:flex items-center space-x-1.5 bg-sky-500/10 px-3 py-1.5 rounded-lg border border-sky-500/30">
+                    <i class="fa-solid fa-award text-sky-400 text-sm"></i>
+                    <span class="font-medium text-xs text-sky-200" id="nav-level">Level 1: Function Explorer</span>
+                </div>
+
+                <!-- Global Progress -->
+                <div class="w-24 sm:w-32">
+                    <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+                        <span>Progress</span>
+                        <span id="nav-progress-text">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden border border-slate-700">
+                        <div id="nav-progress-bar" class="bg-gradient-to-r from-sky-500 to-teal-400 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
+
+        <!-- ==================== SCREEN 1 & 2: WELCOME & IDENTITAS ==================== -->
+        <section id="screen-welcome" class="max-w-2xl mx-auto my-8 sm:my-12">
+            <div class="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden relative">
+                <!-- Header Decorative Cover -->
+                <div class="bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 p-8 text-white relative overflow-hidden">
+                    <div class="absolute inset-0 bg-islamic-pattern opacity-10"></div>
+                    <div class="relative z-10 text-center">
+                        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-sky-500 to-teal-400 text-white shadow-lg mb-4">
+                            <i class="fa-solid fa-cubes-stacked text-3xl"></i>
+                        </div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">FUNCTION LAB</h2>
+                        <p class="text-sky-200 font-medium text-sm mt-1">Petualangan Interaktif Komposisi & Invers Fungsi</p>
+                        <p class="text-slate-400 text-xs mt-2 italic">"Temukan cara kerja fungsi, bukan sekadar menghafal rumus."</p>
+                    </div>
+                </div>
+
+                <!-- Form Section -->
+                <div class="p-6 sm:p-8">
+                    <div class="mb-6 bg-sky-50 border border-sky-100 rounded-2xl p-4 flex items-start gap-3">
+                        <i class="fa-solid fa-lightbulb text-sky-600 text-lg mt-0.5"></i>
+                        <p class="text-xs text-sky-900 leading-relaxed">
+                            Aplikasi ini dirancang dengan pendekatan <strong>TERPADU JSIT</strong> (Telaah, Eksplorasi, Rumuskan, Presentasikan, Aplikasikan, Duniawi, Ukhrowi) untuk membantu siswa SMA/MA kelas XI mengalami proses berpikir matematika yang mendalam secara mandiri atau di kelas.
+                        </p>
+                    </div>
+
+                    <form id="form-identity" onsubmit="event.preventDefault(); startLearningSession();">
+                        <div class="space-y-4">
+                            <div>
+                                <label for="input-nama" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">Nama Lengkap Siswa</label>
+                                <div class="relative">
+                                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                        <i class="fa-solid fa-user text-sm"></i>
+                                    </div>
+                                    <input type="text" id="input-nama" required placeholder="Contoh: Ahmad Raihan" 
+                                        class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none text-sm transition-all font-medium text-slate-800">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="input-kelas" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">Kelas / Rombel</label>
+                                <div class="relative">
+                                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                                        <i class="fa-solid fa-graduation-cap text-sm"></i>
+                                    </div>
+                                    <input type="text" id="input-kelas" required placeholder="Contoh: XI IPA 2" 
+                                        class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-200 outline-none text-sm transition-all font-medium text-slate-800">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-8">
+                            <button type="submit" 
+                                class="w-full bg-gradient-to-r from-sky-500 to-teal-500 hover:from-sky-600 hover:to-teal-600 text-white font-bold py-3.5 px-6 rounded-xl shadow-lg shadow-sky-500/25 transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+                                <span>MULAI BELAJAR</span>
+                                <i class="fa-solid fa-arrow-right text-sm"></i>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ==================== MAIN DASHBOARD & MAP ==================== -->
+        <section id="screen-dashboard" class="hidden space-y-8">
+            <!-- Welcome Banner -->
+            <div class="bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden border border-slate-800">
+                <div class="absolute right-0 top-0 bottom-0 w-1/3 bg-islamic-pattern opacity-10 pointer-events-none"></div>
+                <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div>
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 text-xs font-semibold border border-sky-500/30 mb-3">
+                            <i class="fa-solid fa-compass"></i> Peta Pembelajaran JSIT
+                        </div>
+                        <h2 class="text-2xl sm:text-3xl font-bold" id="dash-greeting">Assalamu'alaikum, Ahmad!</h2>
+                        <p class="text-slate-300 text-xs sm:text-sm mt-1 max-w-xl">
+                            Siap menguasai materi <strong>Komposisi & Invers Fungsi</strong>? Selesaikan setiap alur pembelajaran TERPADU di bawah ini untuk mendapatkan poin, badge, dan pemahaman mendalam!
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-4 bg-slate-800/80 p-4 rounded-2xl border border-slate-700/80 self-start md:self-auto">
+                        <div class="w-12 h-12 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-2xl font-bold border border-amber-500/30">
+                            <i class="fa-solid fa-trophy"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs text-slate-400">Total Poin Belajar</div>
+                            <div class="text-2xl font-extrabold text-amber-400" id="dash-total-points">0 PTS</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TERPADU NAVIGATION MAP GRID -->
+            <div>
+                <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-map-location-dot text-sky-600"></i>
+                    Modul Pembelajaran TERPADU
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="terpadu-map-grid">
+                    <!-- Module Cards injected dynamically by JS -->
+                </div>
+            </div>
+
+            <!-- BADGES SHOWCASE SUMMARY -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-ribbon text-teal-600"></i>
+                        Piala & Badge Pencapaian
+                    </h3>
+                    <span class="text-xs font-semibold text-slate-500" id="badge-count-text">0 / 7 Badge Unlocked</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3" id="badges-container">
+                    <!-- Badges injected dynamically -->
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ==================== MODULE VIEWS CONTAINER ==================== -->
+        <section id="screen-module-container" class="hidden">
+            <!-- Top Module Navigation Bar -->
+            <div class="flex items-center justify-between bg-white px-4 py-3 rounded-2xl shadow-sm border border-slate-200 mb-6">
+                <button onclick="showDashboard()" class="text-xs font-semibold text-slate-600 hover:text-sky-600 flex items-center gap-1.5 transition-colors">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>Kembali ke Dashboard</span>
+                </button>
+                <div class="flex items-center space-x-2 text-xs font-bold" id="current-module-tag">
+                    <!-- Dynamic Module Tag -->
+                </div>
+            </div>
+
+            <!-- MODULE CONTENT INJECTION POINT -->
+            <div id="module-content-area" class="space-y-6">
+                <!-- Active module content renders here -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- GLOBAL MODAL / DIALOG (For Hints, Diagnostics & Badges) -->
+    <div id="global-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 transform transition-all scale-100">
+            <div id="modal-header-icon" class="w-12 h-12 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center text-xl mb-4 mx-auto">
+                <i class="fa-solid fa-circle-info"></i>
+            </div>
+            <h3 id="modal-title" class="text-lg font-bold text-slate-900 text-center mb-2">Judul Modal</h3>
+            <div id="modal-body" class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-6 text-center">
+                Pesan modal...
+            </div>
+            <button onclick="closeModal()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition-colors">
+                Mengerti & Tutup
+            </button>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-900 text-slate-400 py-6 text-xs text-center border-t border-slate-800 mt-12">
+        <div class="max-w-7xl mx-auto px-4">
+            <p>© 2026 FUNCTION LAB — Pembelajaran Matematika SMA/MA Berbasis JSIT TERPADU.</p>
+            <p class="mt-1 text-slate-500">Dikembangkan oleh Senior EdTech & JSIT Curriculum Developer</p>
+        </div>
+    </footer>
+
+    <script>
+        // =========================================================================
+        // APP STATE & GAMIFICATION DATA ARCHITECTURE
+        // =========================================================================
+        const APP_STATE = {
+            user: {
+                id: '',
+                nama: '',
+                kelas: '',
+                points: 0,
+                level: 1,
+                streak: 0,
+                completedModules: [], // ['T', 'E', 'R', 'P', 'A', 'D', 'U', 'FINAL']
+                badges: [],
+                stats: {
+                    composition: 0,
+                    inverse: 0,
+                    problemSolving: 0,
+                    reasoning: 0
+                }
+            },
+            currentModule: null
+        };
+
+        const JSIT_MODULES = [
+            { id: 'T', code: 'T — Telaah', title: 'Fenomena & Pengamatan', pts: 50, icon: 'fa-magnifying-glass', color: 'sky' },
+            { id: 'E', code: 'E — Eksplorasi', title: 'Laboratorium Mesin Fungsi', pts: 100, icon: 'fa-flask', color: 'teal' },
+            { id: 'R', code: 'R — Rumuskan', title: 'Konsep & Latihan Bertahap', pts: 100, icon: 'fa-brain', color: 'indigo' },
+            { id: 'P', code: 'P — Presentasikan', title: 'Penjelasan & Pemikiran', pts: 150, icon: 'fa-comment-dots', color: 'purple' },
+            { id: 'A', code: 'A — Aplikasikan', title: 'Problem Solving Transaksi', pts: 150, icon: 'fa-calculator', color: 'emerald' },
+            { id: 'D', code: 'D — Duniawi', title: 'Matematika di Sekitarmu', pts: 150, icon: 'fa-earth-americas', color: 'amber' },
+            { id: 'U', code: 'U — Ukhrowi', title: 'Refleksi Karakter & Nilai', pts: 100, icon: 'fa-heart', color: 'rose' },
+            { id: 'FINAL', code: 'Final Challenge', title: 'Misi Master Fungsi', pts: 250, icon: 'fa-trophy', color: 'gold' }
+        ];
+
+        const BADGES_LIST = [
+            { id: 'b_explorer', name: 'Function Explorer', icon: 'fa-compass', desc: 'Selesaikan modul Telaah', req: 'T' },
+            { id: 'b_builder', name: 'Function Builder', icon: 'fa-gears', desc: 'Selesaikan modul Eksplorasi', req: 'E' },
+            { id: 'b_thinker', name: 'Math Thinker', icon: 'fa-brain', desc: 'Selesaikan modul Rumuskan', req: 'R' },
+            { id: 'b_communicator', name: 'Math Presenter', icon: 'fa-bullhorn', desc: 'Jelaskan konsep matematika di Presentasikan', req: 'P' },
+            { id: 'b_solver', name: 'Function Solver', icon: 'fa-square-check', desc: 'Selesaikan tantangan Aplikasikan', req: 'A' },
+            { id: 'b_duniawi', name: 'Math in Life', icon: 'fa-globe', desc: 'Eksplorasi matematika dalam kehidupan nyata', req: 'D' },
+            { id: 'b_ukhrowi', name: 'Reflective Learner', icon: 'fa-star-and-crescent', desc: 'Selesaikan refleksi nilai Ukhrowi', req: 'U' },
+            { id: 'b_master', name: 'Function Master', icon: 'fa-crown', desc: 'Selesaikan Misi Final Challenge', req: 'FINAL' }
+        ];
+
+        // Level threshold definitions
+        function calculateLevel(pts) {
+            if (pts >= 1000) return { lvl: 5, name: 'Math Thinker' };
+            if (pts >= 700) return { lvl: 4, name: 'Function Master' };
+            if (pts >= 400) return { lvl: 3, name: 'Function Strategist' };
+            if (pts >= 150) return { lvl: 2, name: 'Function Solver' };
+            return { lvl: 1, name: 'Function Explorer' };
+        }
+
+        // Session ID generator
+        function startLearningSession() {
+            const nama = document.getElementById('input-nama').value.trim();
+            const kelas = document.getElementById('input-kelas').value.trim();
+            if (!nama || !kelas) return;
+
+            APP_STATE.user.id = 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+            APP_STATE.user.nama = nama;
+            APP_STATE.user.kelas = kelas;
+            APP_STATE.user.points = 0;
+            APP_STATE.user.completedModules = [];
+            APP_STATE.user.badges = [];
+
+            updateUIHeader();
+            document.getElementById('screen-welcome').classList.add('hidden');
+            document.getElementById('top-navbar').classList.remove('hidden');
+            document.getElementById('screen-dashboard').classList.remove('hidden');
+            
+            renderDashboardMap();
+            renderBadges();
+        }
+
+        function updateUIHeader() {
+            document.getElementById('nav-user-name').innerText = APP_STATE.user.nama;
+            document.getElementById('nav-user-class').innerText = APP_STATE.user.kelas;
+            document.getElementById('nav-user-avatar').innerText = APP_STATE.user.nama.charAt(0).toUpperCase();
+            document.getElementById('nav-points').innerText = APP_STATE.user.points;
+            
+            const lvl = calculateLevel(APP_STATE.user.points);
+            APP_STATE.user.level = lvl.lvl;
+            document.getElementById('nav-level').innerText = `Level ${lvl.lvl}: ${lvl.name}`;
+
+            const progressPct = Math.round((APP_STATE.user.completedModules.length / JSIT_MODULES.length) * 100);
+            document.getElementById('nav-progress-text').innerText = `${progressPct}%`;
+            document.getElementById('nav-progress-bar').style.width = `${progressPct}%`;
+
+            document.getElementById('dash-greeting').innerText = `Assalamu'alaikum, ${APP_STATE.user.nama}!`;
+            document.getElementById('dash-total-points').innerText = `${APP_STATE.user.points} PTS`;
+        }
+
+        function addPoints(amount, reason = '') {
+            APP_STATE.user.points += amount;
+            updateUIHeader();
+            SoundFX.playCorrect();
+            
+            // Check potential badges
+            BADGES_LIST.forEach(b => {
+                if (APP_STATE.user.completedModules.includes(b.req) && !APP_STATE.user.badges.includes(b.id)) {
+                    APP_STATE.user.badges.push(b.id);
+                    SoundFX.playBadge();
+                    showModal('🏆 Badge Baru Terbuka!', `Selamat! Kamu mendapatkan badge <strong>${b.name}</strong> (${b.desc}).`, 'fa-trophy text-amber-500');
+                }
+            });
+
+            renderBadges();
+        }
+
+        function markModuleCompleted(modId) {
+            if (!APP_STATE.user.completedModules.includes(modId)) {
+                APP_STATE.user.completedModules.push(modId);
+                const mod = JSIT_MODULES.find(m => m.id === modId);
+                if (mod) addPoints(mod.pts, `Menyelesaikan Modul ${mod.code}`);
+            }
+        }
+
+        function showModal(title, bodyHTML, iconClass = 'fa-circle-info text-sky-500') {
+            document.getElementById('modal-title').innerHTML = title;
+            document.getElementById('modal-body').innerHTML = bodyHTML;
+            document.getElementById('modal-header-icon').className = `w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-xl mb-4 mx-auto ${iconClass}`;
+            document.getElementById('global-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('global-modal').classList.add('hidden');
+        }
+
+        function showDashboard() {
+            document.getElementById('screen-module-container').classList.add('hidden');
+            document.getElementById('screen-dashboard').classList.remove('hidden');
+            renderDashboardMap();
+            renderBadges();
+        }
+
+        // =========================================================================
+        // DASHBOARD RENDERER
+        // =========================================================================
+        function renderDashboardMap() {
+            const container = document.getElementById('terpadu-map-grid');
+            container.innerHTML = '';
+
+            JSIT_MODULES.forEach((mod, idx) => {
+                const isCompleted = APP_STATE.user.completedModules.includes(mod.id);
+                // First module always unlocked; subsequent unlocked if previous is completed
+                const isUnlocked = idx === 0 || APP_STATE.user.completedModules.includes(JSIT_MODULES[idx - 1].id) || isCompleted;
+
+                const card = document.createElement('div');
+                card.className = `rounded-2xl p-5 border transition-all ${
+                    isCompleted 
+                        ? 'bg-emerald-50/60 border-emerald-200' 
+                        : isUnlocked 
+                            ? 'bg-white border-slate-200 hover:shadow-md hover:border-sky-300 cursor-pointer' 
+                            : 'bg-slate-100/70 border-slate-200 opacity-60 cursor-not-allowed'
+                }`;
+
+                card.onclick = () => {
+                    if (isUnlocked) openModule(mod.id);
+                    else showModal('Modul Terkunci', 'Selesaikan modul sebelumnya terlebih dahulu untuk membuka petualangan ini!', 'fa-lock text-amber-500');
+                };
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-[10px] font-bold px-2.5 py-1 rounded-full ${
+                            isCompleted ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
+                        }">${mod.code}</span>
+                        <div class="w-8 h-8 rounded-lg flex items-center justify-center text-sm ${
+                            isCompleted ? 'bg-emerald-500 text-white' : isUnlocked ? 'bg-sky-500/10 text-sky-600' : 'bg-slate-200 text-slate-400'
+                        }">
+                            <i class="fa-solid ${isCompleted ? 'fa-check' : isUnlocked ? mod.icon : 'fa-lock'}"></i>
+                        </div>
+                    </div>
+                    <h4 class="font-bold text-sm text-slate-800 mb-1">${mod.title}</h4>
+                    <div class="flex items-center justify-between text-xs text-slate-500 mt-3 pt-3 border-t border-slate-100">
+                        <span class="flex items-center gap-1 text-amber-600 font-semibold"><i class="fa-solid fa-coins"></i> +${mod.pts} Pts</span>
+                        <span class="font-bold text-[11px] ${isCompleted ? 'text-emerald-600' : isUnlocked ? 'text-sky-600' : 'text-slate-400'}">
+                            ${isCompleted ? 'SELESAI' : isUnlocked ? 'MULAI' : 'TERKUNCI'}
+                        </span>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderBadges() {
+            const container = document.getElementById('badges-container');
+            container.innerHTML = '';
+            let unlockedCount = 0;
+
+            BADGES_LIST.forEach(b => {
+                const isUnlocked = APP_STATE.user.badges.includes(b.id);
+                if (isUnlocked) unlockedCount++;
+
+                const badgeEl = document.createElement('div');
+                badgeEl.className = `p-3 rounded-xl border text-center transition-all ${
+                    isUnlocked ? 'bg-amber-50/80 border-amber-200 shadow-sm' : 'bg-slate-50 border-slate-200 opacity-40 grayscale'
+                }`;
+                badgeEl.title = `${b.name}: ${b.desc}`;
+                badgeEl.innerHTML = `
+                    <div class="w-10 h-10 mx-auto rounded-full ${isUnlocked ? 'bg-amber-500 text-white shadow-md' : 'bg-slate-200 text-slate-500'} flex items-center justify-center text-lg mb-1">
+                        <i class="fa-solid ${b.icon}"></i>
+                    </div>
+                    <div class="text-[10px] font-bold text-slate-800 truncate">${b.name}</div>
+                `;
+                container.appendChild(badgeEl);
+            });
+
+            document.getElementById('badge-count-text').innerText = `${unlockedCount} / ${BADGES_LIST.length} Badge Unlocked`;
+        }
+
+
+        // =========================================================================
+        // MODULE ROUTER & RENDERING ENGINE
+        // =========================================================================
+        function openModule(modId) {
+            APP_STATE.currentModule = modId;
+            document.getElementById('screen-dashboard').classList.add('hidden');
+            document.getElementById('screen-module-container').classList.remove('hidden');
+
+            const modInfo = JSIT_MODULES.find(m => m.id === modId);
+            document.getElementById('current-module-tag').innerHTML = `
+                <span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 font-bold">${modInfo.code}</span>
+                <span class="text-slate-400">•</span>
+                <span class="text-slate-700">${modInfo.title}</span>
+            `;
+
+            const area = document.getElementById('module-content-area');
+            area.innerHTML = '';
+
+            switch (modId) {
+                case 'T': renderTelaahModule(area); break;
+                case 'E': renderEksplorasiModule(area); break;
+                case 'R': renderRumuskanModule(area); break;
+                case 'P': renderPresentasikanModule(area); break;
+                case 'A': renderAplikasikanModule(area); break;
+                case 'D': renderDuniawiModule(area); break;
+                case 'U': renderUkhrowiModule(area); break;
+                case 'FINAL': renderFinalChallengeModule(area); break;
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+
+    <script>
+        // =========================================================================
+        // MODUL T — TELAAH (Observation & Real Phenomena)
+        // =========================================================================
+        function renderTelaahModule(container) {
+            container.innerHTML = `
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+                    <div class="border-b border-slate-100 pb-4">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-bold mb-2">
+                            <i class="fa-solid fa-magnifying-glass"></i> Tahap T — Telaah
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-900">Fenomena Toko Online: Penggabungan Dua Proses</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                            Amati bagaimana sistem komputasi e-commerce menghitung harga akhir barang yang dikenakan potongan diskon dan pajak transaksi.
+                        </p>
+                    </div>
+
+                    <!-- Interactive Price Pipeline Card -->
+                    <div class="bg-slate-900 rounded-2xl p-6 text-white space-y-6">
+                        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-slate-800 pb-4">
+                            <div>
+                                <span class="text-xs text-sky-400 uppercase font-semibold tracking-wider">Simulasi Alur Proses</span>
+                                <h4 class="text-lg font-bold">Menghitung Harga Akhir Produk</h4>
+                            </div>
+                            <div class="flex items-center gap-2 text-xs">
+                                <span>Pilih Urutan:</span>
+                                <select id="telaah-seq-select" onchange="runTelaahSimulation()" class="bg-slate-800 text-white border border-slate-700 rounded-lg px-3 py-1.5 font-medium outline-none focus:border-sky-500">
+                                    <option value="dis_tax">1. Diskon Fixed Rp 20.000 → 2. Pajak 10%</option>
+                                    <option value="tax_dis">1. Pajak 10% → 2. Diskon Fixed Rp 20.000</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Animated Process Visualization -->
+                        <div class="grid grid-cols-1 md:grid-cols-5 gap-3 items-center text-center">
+                            <!-- Input -->
+                            <div class="bg-slate-800/90 p-4 rounded-xl border border-slate-700">
+                                <span class="text-[10px] text-slate-400 font-bold uppercase">Harga Awal (x)</span>
+                                <div class="text-lg font-extrabold text-sky-300 mt-1" id="telaah-input-val">Rp 100.000</div>
+                            </div>
+
+                            <div class="text-sky-400 hidden md:block"><i class="fa-solid fa-arrow-right text-xl"></i></div>
+
+                            <!-- Process 1 -->
+                            <div class="bg-slate-800/90 p-4 rounded-xl border border-sky-500/40 relative">
+                                <span class="text-[10px] text-sky-400 font-bold uppercase" id="telaah-p1-title">Proses 1: Diskon</span>
+                                <div class="text-xs text-slate-300 mt-1" id="telaah-p1-formula">f(x) = x - 20.000</div>
+                                <div class="text-sm font-bold text-amber-300 mt-2" id="telaah-p1-out">Rp 80.000</div>
+                            </div>
+
+                            <div class="text-sky-400 hidden md:block"><i class="fa-solid fa-arrow-right text-xl"></i></div>
+
+                            <!-- Process 2 & Output -->
+                            <div class="bg-slate-800/90 p-4 rounded-xl border border-teal-500/40">
+                                <span class="text-[10px] text-teal-400 font-bold uppercase" id="telaah-p2-title">Proses 2: Pajak</span>
+                                <div class="text-xs text-slate-300 mt-1" id="telaah-p2-formula">g(y) = 1.1 × y</div>
+                                <div class="text-lg font-extrabold text-teal-300 mt-2" id="telaah-p2-out">Rp 88.000</div>
+                            </div>
+                        </div>
+
+                        <!-- Comparison Note -->
+                        <div class="bg-slate-800/50 p-4 rounded-xl border border-slate-700 text-xs text-slate-300 leading-relaxed" id="telaah-comparison-box">
+                            <!-- Injected dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Reflection Questioning -->
+                    <div class="bg-sky-50 border border-sky-200 rounded-2xl p-5 space-y-4">
+                        <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-circle-question text-sky-600"></i>
+                            Pertanyaan Pemantik Berpikir Matematika
+                        </h4>
+                        
+                        <p class="text-xs text-slate-700 leading-relaxed">
+                            Berdasarkan hasil percobaan di atas, apakah mengubah urutan penerapan fungsi diskon dan pajak memberikan harga akhir yang <strong>sama</strong> atau <strong>berbeda</strong>?
+                        </p>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="telaah-quiz-options">
+                            <button onclick="checkTelaahAnswer(true)" class="p-3 text-left bg-white hover:bg-sky-100 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 transition-all flex items-center gap-2">
+                                <div class="w-6 h-6 rounded-full bg-sky-200 text-sky-800 flex items-center justify-center font-bold text-xs">A</div>
+                                <span>Sama persis untuk semua urutan</span>
+                            </button>
+                            <button onclick="checkTelaahAnswer(false)" class="p-3 text-left bg-white hover:bg-sky-100 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 transition-all flex items-center gap-2">
+                                <div class="w-6 h-6 rounded-full bg-sky-200 text-sky-800 flex items-center justify-center font-bold text-xs">B</div>
+                                <span>Berbeda, urutan proses menentukan hasil akhir!</span>
+                            </button>
+                        </div>
+
+                        <div id="telaah-feedback" class="hidden p-4 rounded-xl text-xs font-medium leading-relaxed"></div>
+                    </div>
+
+                    <!-- Complete Module Action -->
+                    <div class="flex justify-end pt-4 border-t border-slate-100">
+                        <button id="btn-finish-telaah" disabled onclick="finishTelaah()" class="bg-slate-300 text-slate-500 font-bold py-3 px-6 rounded-xl text-xs transition-all flex items-center gap-2">
+                            <span>Lanjut ke Eksplorasi</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            runTelaahSimulation();
+        }
+
+        function runTelaahSimulation() {
+            const seq = document.getElementById('telaah-seq-select').value;
+            const p1Title = document.getElementById('telaah-p1-title');
+            const p1Formula = document.getElementById('telaah-p1-formula');
+            const p1Out = document.getElementById('telaah-p1-out');
+            
+            const p2Title = document.getElementById('telaah-p2-title');
+            const p2Formula = document.getElementById('telaah-p2-formula');
+            const p2Out = document.getElementById('telaah-p2-out');
+            const compBox = document.getElementById('telaah-comparison-box');
+
+            if (seq === 'dis_tax') {
+                // Diskon dulu 20rb, lalu Pajak 10%
+                p1Title.innerText = "Proses 1: Diskon Fixed";
+                p1Formula.innerText = "f(x) = x - 20.000";
+                p1Out.innerText = "Rp 80.000";
+
+                p2Title.innerText = "Proses 2: Pajak 10%";
+                p2Formula.innerText = "g(y) = 1.1 × y";
+                p2Out.innerText = "Rp 88.000";
+
+                compBox.innerHTML = `💡 <strong>Urutan Diskon → Pajak:</strong> (100.000 - 20.000) × 1.1 = 80.000 × 1.1 = <strong>Rp 88.000</strong>.`;
+            } else {
+                // Pajak 10% dulu, baru Diskon 20rb
+                p1Title.innerText = "Proses 1: Pajak 10%";
+                p1Formula.innerText = "g(x) = 1.1 × x";
+                p1Out.innerText = "Rp 110.000";
+
+                p2Title.innerText = "Proses 2: Diskon Fixed";
+                p2Formula.innerText = "f(y) = y - 20.000";
+                p2Out.innerText = "Rp 90.000";
+
+                compBox.innerHTML = `⚠️ <strong>Urutan Pajak → Diskon:</strong> (100.000 × 1.1) - 20.000 = 110.000 - 20.000 = <strong>Rp 90.000</strong>! Perhatikan perbedaan harganya Rp 2.000.`;
+            }
+        }
+
+        function checkTelaahAnswer(isOptionA) {
+            const fb = document.getElementById('telaah-feedback');
+            const btn = document.getElementById('btn-finish-telaah');
+            fb.classList.remove('hidden');
+
+            if (!isOptionA) {
+                fb.className = "p-4 rounded-xl text-xs font-medium leading-relaxed bg-emerald-100 text-emerald-900 border border-emerald-300";
+                fb.innerHTML = `<strong>Tepat sekali! 🎉</strong><br>Hasil akhir penerapan dua fungsi sangat bergantung pada urutannya. Dalam bahasa matematika: komposisi fungsi <strong>(f ∘ g)(x) tidak selalu sama dengan (g ∘ f)(x)</strong>.`;
+                btn.disabled = false;
+                btn.className = "bg-gradient-to-r from-sky-500 to-teal-500 text-white font-bold py-3 px-6 rounded-xl text-xs shadow-md transition-all flex items-center gap-2 hover:from-sky-600 hover:to-teal-600 cursor-pointer";
+                SoundFX.playCorrect();
+            } else {
+                fb.className = "p-4 rounded-xl text-xs font-medium leading-relaxed bg-rose-100 text-rose-900 border border-rose-300";
+                fb.innerHTML = `<strong>Belum tepat! Coba amati lagi.</strong><br>Pada opsi pertama harga akhirnya Rp 88.000, sedangkan pada opsi kedua harga akhirnya Rp 90.000. Artinya, urutan fungsi matematika memengaruhi hasil akhir!`;
+                SoundFX.playWrong();
+            }
+        }
+
+        function finishTelaah() {
+            markModuleCompleted('T');
+            openModule('E');
+        }
+    </script>
+
+    <script>
+        // =========================================================================
+        // MODUL E — EKSPLORASI (Function Machine Simulation)
+        // =========================================================================
+        function renderEksplorasiModule(container) {
+            container.innerHTML = `
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+                    <div class="border-b border-slate-100 pb-4">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-100 text-teal-800 text-xs font-bold mb-2">
+                            <i class="fa-solid fa-flask"></i> Tahap E — Eksplorasi
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-900">Laboratorium Interaktif: "Function Machine"</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                            Uji coba nilai masukan (input) secara bebas ke dalam dua mesin fungsi berantai. Amati bagaimana output mesin pertama menjadi input untuk mesin kedua!
+                        </p>
+                    </div>
+
+                    <!-- FUNCTION MACHINE SIMULATOR INTERFACE -->
+                    <div class="bg-slate-900 rounded-3xl p-6 text-white space-y-6 relative overflow-hidden">
+                        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <div>
+                                <span class="text-[10px] font-bold text-teal-400 uppercase tracking-wider">Simulasi Komposisi Dua Mesin</span>
+                                <h4 class="text-base font-bold">Mesin g(x) dan Mesin f(x)</h4>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <button onclick="swapMachineSequence()" class="bg-slate-800 hover:bg-slate-700 text-teal-300 border border-teal-500/40 px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2">
+                                    <i class="fa-solid fa-arrows-rotate"></i>
+                                    <span>Tukar Urutan Mesin</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- INPUT CONTROL -->
+                        <div class="flex flex-col sm:flex-row items-center justify-center gap-4 bg-slate-800/80 p-4 rounded-2xl border border-slate-700">
+                            <label for="machine-input-x" class="text-xs text-slate-300 font-semibold">Masukkan Nilai Input (x):</label>
+                            <input type="number" id="machine-input-x" value="3" min="-10" max="10" oninput="runMachineSimulation()"
+                                class="w-24 text-center bg-slate-900 text-sky-400 font-extrabold text-lg py-1.5 rounded-xl border border-sky-500/50 outline-none focus:ring-2 focus:ring-sky-400">
+                        </div>
+
+                        <!-- VISUAL CHAIN -->
+                        <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-center">
+                            <!-- Input Box -->
+                            <div class="bg-slate-800 p-4 rounded-2xl border border-slate-700 text-center">
+                                <div class="text-[10px] font-bold text-slate-400 uppercase">Input Awal (x)</div>
+                                <div class="text-2xl font-black text-sky-400 mt-1" id="vis-input-val">3</div>
+                            </div>
+
+                            <div class="text-teal-400 text-center font-bold text-xs"><i class="fa-solid fa-chevron-right text-lg"></i></div>
+
+                            <!-- Machine 1 -->
+                            <div id="vis-m1-card" class="bg-gradient-to-b from-slate-800 to-slate-850 p-5 rounded-2xl border-2 border-teal-500/60 text-center relative shadow-lg">
+                                <span class="text-[10px] font-bold text-teal-400 uppercase" id="vis-m1-name">MESIN PERTAMA: g(x)</span>
+                                <div class="text-sm font-extrabold text-white mt-1" id="vis-m1-rule">g(x) = 2x + 1</div>
+                                <div class="mt-3 bg-slate-900/80 py-1 px-3 rounded-lg text-xs font-mono text-teal-300" id="vis-m1-output">
+                                    g(3) = 7
+                                </div>
+                            </div>
+
+                            <div class="text-teal-400 text-center font-bold text-xs"><i class="fa-solid fa-chevron-right text-lg"></i></div>
+
+                            <!-- Machine 2 -->
+                            <div id="vis-m2-card" class="bg-gradient-to-b from-slate-800 to-slate-850 p-5 rounded-2xl border-2 border-sky-500/60 text-center relative shadow-lg">
+                                <span class="text-[10px] font-bold text-sky-400 uppercase" id="vis-m2-name">MESIN KEDUA: f(x)</span>
+                                <div class="text-sm font-extrabold text-white mt-1" id="vis-m2-rule">f(y) = y²</div>
+                                <div class="mt-3 bg-slate-900/80 py-1 px-3 rounded-lg text-xs font-mono text-sky-300" id="vis-m2-output">
+                                    f(7) = 49
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Output Result Box -->
+                        <div class="bg-gradient-to-r from-teal-950 to-sky-950 p-4 rounded-2xl border border-teal-500/30 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+                            <div>
+                                <div class="text-[10px] font-bold text-teal-400 uppercase">Notasi Hasil Penggabungan</div>
+                                <div class="text-lg font-extrabold text-white mt-0.5" id="vis-final-notation">(f ∘ g)(3) = 49</div>
+                            </div>
+                            <div class="text-xs text-slate-300 bg-slate-900/60 px-3 py-2 rounded-xl border border-slate-800" id="vis-explanation">
+                                Nilai 3 diolah mesin g menjadi 7, lalu 7 diolah mesin f menjadi 49.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- INVERSE MACHINE PREVIEW ("MEMBALIKKAN MESIN") -->
+                    <div class="bg-gradient-to-br from-indigo-50 to-sky-50 rounded-2xl p-6 border border-indigo-100 space-y-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-md">
+                                <i class="fa-solid fa-backward"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-slate-900 text-sm">Konsep Dasar Invers Fungsi: "Membalikkan Mesin"</h4>
+                                <p class="text-xs text-slate-600">Jika mesin f memproses input x menjadi output y, bagaimana mesin pembalik (invers) bekerja?</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-4 rounded-xl border border-indigo-100 text-xs space-y-3">
+                            <p class="text-slate-700">Contoh Mesin: <strong>f(x) = 2x + 3</strong>. Masukkan angka <strong>5</strong>:</p>
+                            <div class="flex items-center gap-2 font-mono flex-wrap text-indigo-900 font-bold">
+                                <span>Input: 5</span> → <span>(× 2) = 10</span> → <span>(+ 3) = 13 (Output y)</span>
+                            </div>
+                            <hr class="border-slate-100">
+                            <p class="text-slate-700">Sekarang, bagaimana mengubah output <strong>13 kembali menjadi 5</strong>?</p>
+                            <div class="flex items-center gap-2 font-mono flex-wrap text-emerald-700 font-bold">
+                                <span>Output: 13</span> → <span>(− 3) = 10</span> → <span>(÷ 2) = 5 (Kembali ke x!)</span>
+                            </div>
+                            <div class="p-3 bg-emerald-50 rounded-lg text-emerald-900 border border-emerald-200">
+                                ✨ Maka, bentuk fungsi pembalik (invers) adalah: <strong>f⁻¹(x) = (x − 3) / 2</strong>.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Button -->
+                    <div class="flex justify-end pt-4 border-t border-slate-100">
+                        <button onclick="finishEksplorasi()" class="bg-gradient-to-r from-teal-500 to-sky-500 hover:from-teal-600 hover:to-sky-600 text-white font-bold py-3 px-6 rounded-xl text-xs shadow-md transition-all flex items-center gap-2">
+                            <span>Lanjut ke Rumuskan</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            EKS_STATE.seq = 'fg'; // default f(g(x))
+            runMachineSimulation();
+        }
+
+        const EKS_STATE = { seq: 'fg' };
+
+        function swapMachineSequence() {
+            EKS_STATE.seq = (EKS_STATE.seq === 'fg') ? 'gf' : 'fg';
+            runMachineSimulation();
+        }
+
+        function runMachineSimulation() {
+            const x = parseFloat(document.getElementById('machine-input-x')?.value) || 0;
+            const visInput = document.getElementById('vis-input-val');
+            const m1Name = document.getElementById('vis-m1-name');
+            const m1Rule = document.getElementById('vis-m1-rule');
+            const m1Out = document.getElementById('vis-m1-output');
+
+            const m2Name = document.getElementById('vis-m2-name');
+            const m2Rule = document.getElementById('vis-m2-rule');
+            const m2Out = document.getElementById('vis-m2-output');
+
+            const finalNot = document.getElementById('vis-final-notation');
+            const exp = document.getElementById('vis-explanation');
+
+            if (!visInput) return;
+            visInput.innerText = x;
+
+            if (EKS_STATE.seq === 'fg') {
+                // (f o g)(x) = f(g(x)) -> g first, then f
+                const g_out = 2 * x + 1;
+                const f_out = Math.pow(g_out, 2);
+
+                m1Name.innerText = "MESIN PERTAMA: g(x)";
+                m1Rule.innerText = "g(x) = 2x + 1";
+                m1Out.innerText = `g(${x}) = ${g_out}`;
+
+                m2Name.innerText = "MESIN KEDUA: f(y)";
+                m2Rule.innerText = "f(y) = y²";
+                m2Out.innerText = `f(${g_out}) = ${f_out}`;
+
+                finalNot.innerText = `(f ∘ g)(${x}) = ${f_out}`;
+                exp.innerText = `Input ${x} diolah oleh g(x) menghasilkan ${g_out}, lalu ${g_out} dimasukkan ke f(y) menghasilkan ${f_out}.`;
+            } else {
+                // (g o f)(x) = g(f(x)) -> f first, then g
+                const f_out = Math.pow(x, 2);
+                const g_out = 2 * f_out + 1;
+
+                m1Name.innerText = "MESIN PERTAMA: f(x)";
+                m1Rule.innerText = "f(x) = x²";
+                m1Out.innerText = `f(${x}) = ${f_out}`;
+
+                m2Name.innerText = "MESIN KEDUA: g(y)";
+                m2Rule.innerText = "g(y) = 2y + 1";
+                m2Out.innerText = `g(${f_out}) = ${g_out}`;
+
+                finalNot.innerText = `(g ∘ f)(${x}) = ${g_out}`;
+                exp.innerText = `Input ${x} diolah oleh f(x) menghasilkan ${f_out}, lalu ${f_out} dimasukkan ke g(y) menghasilkan ${g_out}.`;
+            }
+        }
+
+        function finishEksplorasi() {
+            markModuleCompleted('E');
+            openModule('R');
+        }
+    </script>
+
+    <script>
+        // =========================================================================
+        // MODUL R — RUMUSKAN (Formulate Rules, Adaptive Drills & Graph symmetry)
+        // =========================================================================
+        function renderRumuskanModule(container) {
+            container.innerHTML = `
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+                    <div class="border-b border-slate-100 pb-4">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold mb-2">
+                            <i class="fa-solid fa-brain"></i> Tahap R — Rumuskan
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-900">Perumusan Formal & Latihan Bertahap</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                            Mari menyimpulkan definisi aljabar komposisi dan invers fungsi, lalu menguji pemahamanmu melalui latihan bertingkat.
+                        </p>
+                    </div>
+
+                    <!-- DEFINITION BOXES -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-gradient-to-br from-sky-50 to-indigo-50 p-5 rounded-2xl border border-sky-200 space-y-2">
+                            <div class="flex items-center gap-2 text-sky-800 font-bold text-xs uppercase">
+                                <i class="fa-solid fa-circle-dot"></i> Formula Komposisi Fungsi
+                            </div>
+                            <div class="text-sm font-extrabold text-slate-900 font-mono bg-white p-3 rounded-xl border border-sky-100">
+                                (f ∘ g)(x) = f(g(x))<br>
+                                (g ∘ f)(x) = g(f(x))
+                            </div>
+                            <p class="text-[11px] text-slate-600 leading-relaxed">
+                                Fungsi yang berada di dekat variabel x dikerjakan terlebih dahulu!
+                            </p>
+                        </div>
+
+                        <div class="bg-gradient-to-br from-teal-50 to-emerald-50 p-5 rounded-2xl border border-teal-200 space-y-2">
+                            <div class="flex items-center gap-2 text-teal-800 font-bold text-xs uppercase">
+                                <i class="fa-solid fa-repeat"></i> Formula Invers & Verifikasi
+                            </div>
+                            <div class="text-sm font-extrabold text-slate-900 font-mono bg-white p-3 rounded-xl border border-teal-100">
+                                y = f(x) ⇔ x = f⁻¹(y)<br>
+                                f(f⁻¹(x)) = x dan f⁻¹(f(x)) = x
+                            </div>
+                            <p class="text-[11px] text-slate-600 leading-relaxed">
+                                Komposisi fungsi dengan inversnya selalu menghasilkan fungsi identitas I(x) = x.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- INTERACTIVE GRAPH CANVAS SECTION -->
+                    <div class="bg-slate-900 text-white rounded-3xl p-6 space-y-4">
+                        <div class="flex flex-col sm:flex-row items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                            <h4 class="font-bold text-sm text-sky-300 flex items-center gap-2">
+                                <i class="fa-solid fa-chart-line"></i>
+                                Visualisasi Grafis: Pencerminan f(x) dan f⁻¹(x) terhadap y = x
+                            </h4>
+                            <span class="text-[10px] bg-slate-800 px-2.5 py-1 rounded-full text-slate-400">Canvas Tool</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+                            <!-- Canvas -->
+                            <div class="md:col-span-2 bg-slate-950 rounded-2xl p-2 border border-slate-800 flex justify-center">
+                                <canvas id="graph-canvas" width="340" height="280" class="w-full max-w-[340px] h-[280px] bg-slate-950 rounded-xl"></canvas>
+                            </div>
+
+                            <!-- Slider Controls -->
+                            <div class="space-y-4 text-xs">
+                                <p class="text-slate-300">Ubah parameter fungsi linear <strong>f(x) = ax + b</strong>:</p>
+                                
+                                <div>
+                                    <div class="flex justify-between font-mono text-slate-300 mb-1">
+                                        <span>Nilai a (gradien):</span>
+                                        <span id="slider-a-val" class="font-bold text-sky-400">2</span>
+                                    </div>
+                                    <input type="range" id="slider-a" min="0.5" max="4" step="0.5" value="2" oninput="drawGraph()" class="w-full accent-sky-500">
+                                </div>
+
+                                <div>
+                                    <div class="flex justify-between font-mono text-slate-300 mb-1">
+                                        <span>Nilai b (konstanta):</span>
+                                        <span id="slider-b-val" class="font-bold text-teal-400">1</span>
+                                    </div>
+                                    <input type="range" id="slider-b" min="-4" max="4" step="1" value="1" oninput="drawGraph()" class="w-full accent-teal-500">
+                                </div>
+
+                                <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700 text-[11px] leading-relaxed">
+                                    <span class="text-sky-400 font-bold">― f(x) = <span id="graph-f-text">2x + 1</span></span><br>
+                                    <span class="text-teal-400 font-bold">― f⁻¹(x) = <span id="graph-finv-text">(x - 1)/2</span></span><br>
+                                    <span class="text-amber-400 font-bold">--- Garis cermin y = x</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP ORDERING GAME ("SUSUN LANGKAH INVERS") -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4">
+                        <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-list-check text-indigo-600"></i>
+                            Tantangan: Susun Langkah Menentukan Invers Fungsi f(x)
+                        </h4>
+                        <p class="text-xs text-slate-600">
+                            Urutkan kartu-kartu prosedur berikut menjadi algoritma penentuan invers fungsi yang benar!
+                        </p>
+
+                        <div class="space-y-2" id="step-cards-container">
+                            <!-- Draggable/Tap cards rendered dynamically -->
+                        </div>
+
+                        <div class="flex items-center gap-3">
+                            <button onclick="checkStepOrder()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition-all shadow-sm">
+                                Periksa Urutan Langkah
+                            </button>
+                            <span id="step-order-feedback" class="text-xs font-semibold"></span>
+                        </div>
+                    </div>
+
+                    <!-- ADAPTIVE DRILLS SECTION -->
+                    <div class="bg-sky-50/60 border border-sky-100 rounded-2xl p-5 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                                <i class="fa-solid fa-pen-ruler text-sky-600"></i>
+                                Latihan Pemahaman Bertahap
+                            </h4>
+                            <span class="text-xs font-bold text-sky-700 bg-sky-200/60 px-2.5 py-1 rounded-full" id="drill-level-tag">Level 1 Dari 3</span>
+                        </div>
+
+                        <div id="drill-question-box" class="bg-white p-5 rounded-2xl border border-sky-100 text-xs space-y-4">
+                            <!-- Question injected dynamically -->
+                        </div>
+
+                        <div class="flex items-center justify-between">
+                            <button onclick="showDrillHint()" class="text-amber-700 bg-amber-100 hover:bg-amber-200 px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5">
+                                <i class="fa-regular fa-lightbulb"></i> 💡 HINT
+                            </button>
+                            <div class="text-[11px] text-slate-500" id="drill-score-status">Soal 1 / 3</div>
+                        </div>
+                    </div>
+
+                    <!-- Finish Module Button -->
+                    <div class="flex justify-end pt-4 border-t border-slate-100">
+                        <button id="btn-finish-rumuskan" disabled onclick="finishRumuskan()" class="bg-slate-300 text-slate-500 font-bold py-3 px-6 rounded-xl text-xs transition-all flex items-center gap-2">
+                            <span>Lanjut ke Presentasikan</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            setTimeout(() => {
+                drawGraph();
+                initStepCards();
+                loadDrillQuestion(0);
+            }, 50);
+        }
+
+        // =========================================================================
+        // CANVAS GRAPH DRAWING LOGIC
+        // =========================================================================
+        function drawGraph() {
+            const canvas = document.getElementById('graph-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+
+            const a = parseFloat(document.getElementById('slider-a').value);
+            const b = parseFloat(document.getElementById('slider-b').value);
+
+            document.getElementById('slider-a-val').innerText = a;
+            document.getElementById('slider-b-val').innerText = b;
+
+            document.getElementById('graph-f-text').innerText = `${a}x ${b >= 0 ? '+ ' + b : '- ' + Math.abs(b)}`;
+            document.getElementById('graph-finv-text').innerText = `(x ${b >= 0 ? '- ' + b : '+ ' + Math.abs(b)}) / ${a}`;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Coordinate origin at center
+            const cx = w / 2;
+            const cy = h / 2;
+            const scale = 22; // 22 pixels per unit
+
+            // Draw Grid
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < w; x += scale) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            }
+            for (let y = 0; y < h; y += scale) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+            }
+
+            // Draw Axes
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.stroke(); // X axis
+            ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke(); // Y axis
+
+            // 1. Draw Mirror Line y = x (Dashed Yellow)
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(cx - 6 * scale, cy + 6 * scale);
+            ctx.lineTo(cx + 6 * scale, cy - 6 * scale);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Helper to plot math coordinates
+            function toScreen(x, y) {
+                return { sx: cx + x * scale, sy: cy - y * scale };
+            }
+
+            // 2. Plot f(x) = ax + b (Cyan)
+            ctx.strokeStyle = '#0ea5e9';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            for (let x = -6; x <= 6; x += 0.1) {
+                const y = a * x + b;
+                const { sx, sy } = toScreen(x, y);
+                if (x === -6) ctx.moveTo(sx, sy);
+                else ctx.lineTo(sx, sy);
+            }
+            ctx.stroke();
+
+            // 3. Plot f⁻¹(x) = (x - b) / a (Teal)
+            ctx.strokeStyle = '#14b8a6';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            for (let x = -6; x <= 6; x += 0.1) {
+                const y = (x - b) / a;
+                const { sx, sy } = toScreen(x, y);
+                if (x === -6) ctx.moveTo(sx, sy);
+                else ctx.lineTo(sx, sy);
+            }
+            ctx.stroke();
+        }
+
+        // =========================================================================
+        // STEP CARDS ORDERING GAME LOGIC
+        // =========================================================================
+        let currentStepOrder = [];
+        const CORRECT_STEP_ORDER = [
+            "1. Misalkan y = f(x)",
+            "2. Tukar posisi x dan y",
+            "3. Selesaikan persamaan untuk y dalam bentuk x",
+            "4. Tuliskan f⁻¹(x) = y"
+        ];
+
+        function initStepCards() {
+            // Shuffled initial
+            currentStepOrder = [
+                "3. Selesaikan persamaan untuk y dalam bentuk x",
+                "1. Misalkan y = f(x)",
+                "4. Tuliskan f⁻¹(x) = y",
+                "2. Tukar posisi x dan y"
+            ];
+            renderStepCards();
+        }
+
+        function renderStepCards() {
+            const container = document.getElementById('step-cards-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            currentStepOrder.forEach((stepText, idx) => {
+                const card = document.createElement('div');
+                card.className = "p-3 bg-white border border-slate-200 rounded-xl shadow-sm text-xs font-semibold text-slate-800 flex items-center justify-between";
+                card.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold">${idx + 1}</span>
+                        <span>${stepText}</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button onclick="moveStep(${idx}, -1)" class="w-7 h-7 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-xs" ${idx === 0 ? 'disabled opacity-30' : ''}>▲</button>
+                        <button onclick="moveStep(${idx}, 1)" class="w-7 h-7 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-xs" ${idx === currentStepOrder.length - 1 ? 'disabled opacity-30' : ''}>▼</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function moveStep(idx, dir) {
+            const target = idx + dir;
+            if (target < 0 || target >= currentStepOrder.length) return;
+            const temp = currentStepOrder[idx];
+            currentStepOrder[idx] = currentStepOrder[target];
+            currentStepOrder[target] = temp;
+            renderStepCards();
+        }
+
+        function checkStepOrder() {
+            const feedback = document.getElementById('step-order-feedback');
+            const isCorrect = currentStepOrder.every((val, i) => val === CORRECT_STEP_ORDER[i]);
+
+            if (isCorrect) {
+                feedback.className = "text-xs font-bold text-emerald-600";
+                feedback.innerText = "Sempurna! Langkah penentuan invers sudah benar 🎉";
+                SoundFX.playCorrect();
+            } else {
+                feedback.className = "text-xs font-bold text-rose-600";
+                feedback.innerText = "Belum tepat. Ingat: tukar x dan y DAHULU, baru selesaikan untuk y!";
+                SoundFX.playWrong();
+            }
+        }
+
+        // =========================================================================
+        // ADAPTIVE DRILLS LOGIC
+        // =========================================================================
+        const DRILLS_DATA = [
+            {
+                q: "Diketahui f(x) = 2x + 3 dan g(x) = x - 1. Tentukan rumus bentuk komposisi (f ∘ g)(x)!",
+                options: [
+                    { text: "2x + 1", correct: true },
+                    { text: "2x + 2", correct: false, diag: "Periksa perkalian suku: 2(x - 1) = 2x - 2, lalu tambahkan 3!" },
+                    { text: "2x - 1", correct: false, diag: "Perhatikan tanda operasi saat menyederhanakan -2 + 3!" }
+                ],
+                hint: "Substitusikan g(x) ke dalam f(x): f(g(x)) = 2(x - 1) + 3."
+            },
+            {
+                q: "Jika f(x) = 3x - 6, berapakah rumus invers f⁻¹(x)?",
+                options: [
+                    { text: "(x + 6) / 3", correct: true },
+                    { text: "(x - 6) / 3", correct: false, diag: "Saat memindahkan -6 ke ruas x, tandanya berubah menjadi positif +6!" },
+                    { text: "3x + 6", correct: false, diag: "Jangan lupa membagi dengan koefisien 3 untuk mengisolasi variabel y!" }
+                ],
+                hint: "Langkah: y = 3x - 6 ⟹ x = 3y - 6 ⟹ x + 6 = 3y ⟹ y = (x + 6) / 3."
+            },
+            {
+                q: "Diketahui (f ∘ g)(x) = 4x + 5. Jika g(x) = x + 2, berapakah nilai f(x)?",
+                options: [
+                    { text: "4x - 3", correct: true },
+                    { text: "4x + 3", correct: false, diag: "Misalkan u = x + 2, maka x = u - 2. Substitusikan x ke 4(u - 2) + 5!" },
+                    { text: "4x + 13", correct: false, diag: "Periksa perkalian 4 × (-2) = -8, lalu -8 + 5 = -3." }
+                ],
+                hint: "Gunakan pemisalan: u = g(x) = x + 2 ⟹ x = u - 2. Lalu tentukan f(u) = 4(u - 2) + 5."
+            }
+        ];
+
+        let currentDrillIdx = 0;
+
+        function loadDrillQuestion(idx) {
+            currentDrillIdx = idx;
+            const qBox = document.getElementById('drill-question-box');
+            const levelTag = document.getElementById('drill-level-tag');
+            const status = document.getElementById('drill-score-status');
+
+            if (!qBox) return;
+
+            const drill = DRILLS_DATA[idx];
+            levelTag.innerText = `Soal ${idx + 1} Dari ${DRILLS_DATA.length}`;
+            status.innerText = `Kemajuan: ${idx + 1}/${DRILLS_DATA.length}`;
+
+            let optionsHTML = drill.options.map((opt, oIdx) => `
+                <button onclick="answerDrill(${oIdx})" class="w-full text-left p-3.5 bg-slate-50 hover:bg-sky-50 rounded-xl border border-slate-200 hover:border-sky-300 text-xs font-semibold text-slate-800 transition-all flex items-center justify-between">
+                    <span>${opt.text}</span>
+                    <i class="fa-regular fa-circle text-slate-400"></i>
+                </button>
+            `).join('');
+
+            qBox.innerHTML = `
+                <p class="font-bold text-slate-900 text-sm leading-relaxed">${drill.q}</p>
+                <div class="space-y-2 mt-3">${optionsHTML}</div>
+                <div id="drill-diagnostic-fb" class="hidden p-3 rounded-xl text-xs font-medium mt-3"></div>
+            `;
+        }
+
+        function answerDrill(optIdx) {
+            const drill = DRILLS_DATA[currentDrillIdx];
+            const opt = drill.options[optIdx];
+            const fb = document.getElementById('drill-diagnostic-fb');
+            fb.classList.remove('hidden');
+
+            if (opt.correct) {
+                fb.className = "p-3 rounded-xl text-xs font-medium bg-emerald-100 text-emerald-900 border border-emerald-200";
+                fb.innerText = "Jawaban Benar! 🎉 Proses perhitunganmu sudah tepat.";
+                SoundFX.playCorrect();
+
+                setTimeout(() => {
+                    if (currentDrillIdx + 1 < DRILLS_DATA.length) {
+                        loadDrillQuestion(currentDrillIdx + 1);
+                    } else {
+                        // Finished all drills
+                        const finishBtn = document.getElementById('btn-finish-rumuskan');
+                        finishBtn.disabled = false;
+                        finishBtn.className = "bg-gradient-to-r from-indigo-500 to-sky-500 text-white font-bold py-3 px-6 rounded-xl text-xs shadow-md transition-all flex items-center gap-2 hover:opacity-90 cursor-pointer";
+                        showModal('Latihan Selesai!', 'Selamat! Kamu telah menyelesaikan seluruh rangkaian perumusan konsep dan latihan.', 'fa-circle-check text-emerald-500');
+                    }
+                }, 1000);
+            } else {
+                fb.className = "p-3 rounded-xl text-xs font-medium bg-rose-100 text-rose-900 border border-rose-200";
+                fb.innerText = `💡 Diagnosis Kesalahan: ${opt.diag || 'Periksa kembali langkah aljabarmu!'}`;
+                SoundFX.playWrong();
+            }
+        }
+
+        function showDrillHint() {
+            const drill = DRILLS_DATA[currentDrillIdx];
+            showModal('💡 Hint Bantuan', drill.hint, 'fa-lightbulb text-amber-500');
+        }
+
+        function finishRumuskan() {
+            markModuleCompleted('R');
+            openModule('P');
+        }
+    </script>
+
+    <script>
+        // =========================================================================
+        // MODUL P — PRESENTASIKAN (Self-Explanation & Diagnostic Feedback)
+        // =========================================================================
+        function renderPresentasikanModule(container) {
+            container.innerHTML = `
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+                    <div class="border-b border-slate-100 pb-4">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-bold mb-2">
+                            <i class="fa-solid fa-comment-dots"></i> Tahap P — Presentasikan
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-900">Mengomunikasikan Berpikir Matematika</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                            Seorang matematikawan sejati bukan hanya mampu menghitung, tetapi mampu menjelaskan alasan logika di balik setiap langkah secara runtut dan teliti.
+                        </p>
+                    </div>
+
+                    <!-- REASONING PROMPT CARD -->
+                    <div class="bg-gradient-to-br from-purple-50 to-indigo-50 rounded-2xl p-6 border border-purple-100 space-y-4">
+                        <div class="flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center font-bold text-lg flex-shrink-0">
+                                <i class="fa-solid fa-quote-left"></i>
+                            </div>
+                            <div class="text-xs text-slate-800 leading-relaxed">
+                                <h4 class="font-bold text-sm text-purple-900">Tugas Refleksi Penjelasan Concept</h4>
+                                <p class="mt-1">
+                                    Jelaskan dengan kata-katamu sendiri: <strong>Mengapa dalam komposisi fungsi urutan pengerjaan sangat menentukan hasil (mengapa f(g(x)) tidak selalu sama dengan g(f(x)))?</strong> Serta sebutkan langkah utama menentukan invers suatu fungsi!
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- TEXTAREA FOR ESSAY -->
+                        <div class="space-y-2">
+                            <textarea id="present-essay-input" rows="4" placeholder="Tuliskan penjelasan logismu di sini (Gunakan kata kunci seperti: urutan, input, output, membalikkan, variabel)..."
+                                class="w-full p-4 rounded-xl border border-purple-200 focus:ring-2 focus:ring-purple-400 focus:border-purple-500 outline-none text-xs text-slate-800 leading-relaxed font-sans"></textarea>
+                        </div>
+
+                        <!-- ACTION CHECK BUTTON -->
+                        <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+                            <button onclick="analyzePresentationEssay()" class="w-full sm:w-auto bg-purple-600 hover:bg-purple-700 text-white font-bold py-2.5 px-5 rounded-xl text-xs transition-all shadow-md flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-magnifying-glass-chart"></i>
+                                <span>Periksa Penjelasanku</span>
+                            </button>
+                            <span class="text-[11px] text-slate-500 italic">Sistem akan mengevaluasi kata kunci logika matematika dalam penjelasanmu.</span>
+                        </div>
+                    </div>
+
+                    <!-- DIAGNOSTIC EVALUATION RESULT -->
+                    <div id="present-evaluation-result" class="hidden p-5 rounded-2xl border text-xs space-y-3">
+                        <!-- Evaluation feedback injected here -->
+                    </div>
+
+                    <!-- Finish Module Button -->
+                    <div class="flex justify-end pt-4 border-t border-slate-100">
+                        <button id="btn-finish-present" disabled onclick="finishPresentasikan()" class="bg-slate-300 text-slate-500 font-bold py-3 px-6 rounded-xl text-xs transition-all flex items-center gap-2">
+                            <span>Lanjut ke Aplikasikan</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function analyzePresentationEssay() {
+            const text = document.getElementById('present-essay-input').value.trim().toLowerCase();
+            const resultBox = document.getElementById('present-evaluation-result');
+            const btnFinish = document.getElementById('btn-finish-present');
+
+            if (text.length < 20) {
+                showModal('Penjelasan Terlalu Singkat', 'Mohon berikan penjelasan yang lebih rinci agar sistem dapat mengevaluasi proses berpikir matematika kamu.', 'fa-triangle-exclamation text-amber-500');
+                return;
+            }
+
+            resultBox.classList.remove('hidden');
+
+            // Rubric keyword matching
+            const keywords = [
+                { word: 'urutan', found: text.includes('urutan') },
+                { word: 'input', found: text.includes('input') || text.includes('masukan') },
+                { word: 'output', found: text.includes('output') || text.includes('hasil') },
+                { word: 'tukar', found: text.includes('tukar') || text.includes('dibalik') || text.includes('membalik') }
+            ];
+
+            const matchedCount = keywords.filter(k => k.found).length;
+
+            if (matchedCount >= 2) {
+                resultBox.className = "p-5 rounded-2xl border border-emerald-200 bg-emerald-50/80 text-emerald-950 space-y-2";
+                resultBox.innerHTML = `
+                    <div class="flex items-center gap-2 font-bold text-sm text-emerald-800">
+                        <i class="fa-solid fa-circle-check"></i> Penjelasan Luar Biasa! (Skor Penalaran: High)
+                    </div>
+                    <p class="leading-relaxed">
+                        Kamu telah menguraikan konsep dengan struktur penalaran yang sangat baik! Kamu berhasil menekankan bahwa urutan proses mengubah nilai input/output antara fungsi pertama dan kedua, serta mengerti esensi invers sebagai proses pembalikan.
+                    </p>
+                `;
+                btnFinish.disabled = false;
+                btnFinish.className = "bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold py-3 px-6 rounded-xl text-xs shadow-md transition-all flex items-center gap-2 hover:opacity-90 cursor-pointer";
+                SoundFX.playCorrect();
+            } else {
+                resultBox.className = "p-5 rounded-2xl border border-amber-200 bg-amber-50/80 text-amber-950 space-y-2";
+                resultBox.innerHTML = `
+                    <div class="flex items-center gap-2 font-bold text-sm text-amber-800">
+                        <i class="fa-solid fa-lightbulb"></i> Penjelasan Perlu Diperkaya
+                    </div>
+                    <p class="leading-relaxed">
+                        Penjelasanmu sudah cukup baik, namun cobalah menambahkan istilah matematis penting seperti bagaimana <strong>urutan input/output</strong> memengaruhi hasil dan langkah <strong>menukar variabel</strong> untuk invers.
+                    </p>
+                `;
+                btnFinish.disabled = false;
+                btnFinish.className = "bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold py-3 px-6 rounded-xl text-xs shadow-md transition-all flex items-center gap-2 hover:opacity-90 cursor-pointer";
+            }
+        }
+
+        function finishPresentasikan() {
+            markModuleCompleted('P');
+            openModule('A');
+        }
+    </script>
+
+    <script>
+        // =========================================================================
+        // MODUL A — APLIKASIKAN (Contextual E-Commerce Transaction Solver)
+        // =========================================================================
+        function renderAplikasikanModule(container) {
+            container.innerHTML = `
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+                    <div class="border-b border-slate-100 pb-4">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold mb-2">
+                            <i class="fa-solid fa-calculator"></i> Tahap A — Aplikasikan
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-900">Problem Solving Transaksi E-Commerce</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                            Selesaikan studi kasus nyata promosi toko online menggunakan penerapan matematika komposisi dan invers fungsi.
+                        </p>
+                    </div>
+
+                    <!-- CASE STUDY CARD -->
+                    <div class="bg-slate-900 text-white rounded-2xl p-6 space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <span class="text-xs font-bold text-emerald-400 uppercase">Kasus Promosi Toko "TechStore"</span>
+                            <span class="text-xs text-slate-400">Harga Awal: Rp 250.000</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+                                <span class="text-emerald-400 font-bold">Fungsi Diskon Toko d(x)</span>
+                                <p class="text-slate-300 mt-1">Toko memberikan diskon 20% untuk semua item.</p>
+                                <div class="mt-2 font-mono text-white font-bold">d(x) = 0.80 × x</div>
+                            </div>
+                            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
+                                <span class="text-sky-400 font-bold">Fungsi Pajak Transaksi p(x)</span>
+                                <p class="text-slate-300 mt-1">Pemerintah mengenakan PPN sebesar 11%.</p>
+                                <div class="mt-2 font-mono text-white font-bold">p(x) = 1.11 × x</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MULTI-STEP QUESTIONS -->
+                    <div class="space-y-4">
+                        <!-- Q1 -->
+                        <div class="bg-emerald-50/60 border border-emerald-100 p-4 rounded-2xl space-y-2 text-xs">
+                            <span class="font-bold text-emerald-900">Pertanyaan 1: Tentukan rumus fungsi komposisi harga akhir jika diskon diberikan TERLEBIH DAHULU sebelum pajak!</span>
+                            <div class="flex items-center gap-3">
+                                <input type="text" id="app-q1-input" placeholder="Contoh: (p o d)(x) = 0.888x" class="w-full max-w-xs p-2.5 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-emerald-400 font-mono text-xs">
+                                <button onclick="checkAppQ1()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-bold transition-all">Periksa</button>
+                            </div>
+                            <div id="app-q1-fb" class="hidden text-xs font-semibold"></div>
+                        </div>
+
+                        <!-- Q2 -->
+                        <div class="bg-sky-50/60 border border-sky-100 p-4 rounded-2xl space-y-2 text-xs">
+                            <span class="font-bold text-sky-900">Pertanyaan 2: Hitung harga akhir yang harus dibayar pembeli jika harga barang Rp 250.000!</span>
+                            <div class="flex items-center gap-3">
+                                <input type="number" id="app-q2-input" placeholder="Isikan angka saja, misal: 222000" class="w-full max-w-xs p-2.5 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-sky-400 font-mono text-xs">
+                                <button onclick="checkAppQ2()" class="bg-sky-600 hover:bg-sky-700 text-white px-4 py-2.5 rounded-xl font-bold transition-all">Periksa</button>
+                            </div>
+                            <div id="app-q2-fb" class="hidden text-xs font-semibold"></div>
+                        </div>
+                    </div>
+
+                    <!-- Finish Module Button -->
+                    <div class="flex justify-end pt-4 border-t border-slate-100">
+                        <button id="btn-finish-app" disabled onclick="finishAplikasikan()" class="bg-slate-300 text-slate-500 font-bold py-3 px-6 rounded-xl text-xs transition-all flex items-center gap-2">
+                            <span>Lanjut ke Duniawi</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        let appQ1Passed = false;
+        let appQ2Passed = false;
+
+        function checkAppQ1() {
+            const val = document.getElementById('app-q1-input').value.toLowerCase().replace(/\s+/g, '');
+            const fb = document.getElementById('app-q1-fb');
+            fb.classList.remove('hidden');
+
+            if (val.includes('0.888') || val.includes('0,888')) {
+                fb.className = "text-emerald-700 font-bold";
+                fb.innerText = "Tepat! (p ∘ d)(x) = 1.11 × (0.80x) = 0.888x.";
+                appQ1Passed = true;
+                SoundFX.playCorrect();
+            } else {
+                fb.className = "text-rose-700 font-bold";
+                fb.innerText = "Belum tepat. Kalikan koefisien pajak 1.11 dengan koefisien diskon 0.80!";
+                SoundFX.playWrong();
+            }
+            checkAppModuleCompletion();
+        }
+
+        function checkAppQ2() {
+            const val = parseFloat(document.getElementById('app-q2-input').value);
+            const fb = document.getElementById('app-q2-fb');
+            fb.classList.remove('hidden');
+
+            if (val === 222000) {
+                fb.className = "text-sky-700 font-bold";
+                fb.innerText = "Sempurna! 0.888 × 250.000 = Rp 222.000.";
+                appQ2Passed = true;
+                SoundFX.playCorrect();
+            } else {
+                fb.className = "text-rose-700 font-bold";
+                fb.innerText = "Belum tepat. Coba kalikan 250.000 × 0.888.";
+                SoundFX.playWrong();
+            }
+            checkAppModuleCompletion();
+        }
+
+        function checkAppModuleCompletion() {
+            if (appQ1Passed && appQ2Passed) {
+                const btn = document.getElementById('btn-finish-app');
+                btn.disabled = false;
+                btn.className = "bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold py-3 px-6 rounded-xl text-xs shadow-md transition-all flex items-center gap-2 hover:opacity-90 cursor-pointer";
+            }
+        }
+
+        function finishAplikasikan() {
+            markModuleCompleted('A');
+            openModule('D');
+        }
+    </script>
+
+    <script>
+        // =========================================================================
+        // MODUL D — DUNIAWI (Real Life World Applications Explorer)
+        // =========================================================================
+        function renderDuniawiModule(container) {
+            container.innerHTML = `
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+                    <div class="border-b border-slate-100 pb-4">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold mb-2">
+                            <i class="fa-solid fa-earth-americas"></i> Tahap D — Duniawi
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-900">Matematika di Sekitarmu</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                            Pilih salah satu dari lima sektor kehidupan nyata di bawah ini untuk melihat implementasi nyata konsep fungsi berantai dan invers fungsi.
+                        </p>
+                    </div>
+
+                    <!-- REAL LIFE SECTORS GRID -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="duniawi-cards-grid">
+                        <!-- Cards injected dynamically -->
+                    </div>
+
+                    <!-- SELECTED DOMAIN DETAILS -->
+                    <div id="duniawi-detail-box" class="hidden bg-slate-900 text-white rounded-2xl p-6 space-y-4">
+                        <!-- Details injected dynamically -->
+                    </div>
+
+                    <!-- Finish Module Button -->
+                    <div class="flex justify-end pt-4 border-t border-slate-100">
+                        <button id="btn-finish-duniawi" disabled onclick="finishDuniawi()" class="bg-slate-300 text-slate-500 font-bold py-3 px-6 rounded-xl text-xs transition-all flex items-center gap-2">
+                            <span>Lanjut ke Ukhrowi</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            renderDuniawiCards();
+        }
+
+        const DUNIAWI_CASES = [
+            {
+                id: 'kasus_belanja',
+                title: '1. Perdagangan & E-Commerce',
+                icon: 'fa-cart-shopping',
+                desc: 'Diskon bertingkat + Pajak transaksi + Biaya pengiriman.',
+                detail: 'Dalam toko online, total bayar adalah komposisi fungsi: f(x) = diskon, g(y) = ongkir, h(z) = pajak. Urutan eksekusi sangat memengaruhi nilai tagihan!'
+            },
+            {
+                id: 'kasus_kurs',
+                title: '2. Nilai Tukar & Valuta Asing',
+                icon: 'fa-money-bill-transfer',
+                desc: 'Konversi Rupiah → USD → EURO.',
+                detail: 'Jika f(x) memetakan Rupiah ke USD dan g(y) memetakan USD ke EURO, maka komposisi (g ∘ f)(x) langsung memetakan Rupiah ke EURO. Inversnya (f⁻¹ ∘ g⁻¹) mengembalikan EURO ke Rupiah!'
+            },
+            {
+                id: 'kasus_skala',
+                title: '3. Skala & Desain Cetak Foto',
+                icon: 'fa-expand',
+                desc: 'Resize piksel → Cetak fisik skala cm.',
+                detail: 'Proses pengeditan foto digital melibatkan fungsi komposisi skala dimensi. Untuk mengembalikan foto hasil cetak ke ukuran resolusi piksel asli dibutuhkan fungsi invers.'
+            },
+            {
+                id: 'kasus_pabrik',
+                title: '4. Pabrik & Manufaktur',
+                icon: 'fa-industry',
+                desc: 'Bahan Mentah → Setengah Jadi → Produk Akhir.',
+                detail: 'Tahap 1 mengolah x kg bahan mentah menjadi g(x) bahan setengah jadi. Tahap 2 mengolah g(x) menjadi f(g(x)) unit produk siap jual.'
+            },
+            {
+                id: 'kasus_transport',
+                title: '5. Transportasi Online',
+                icon: 'fa-taxi',
+                desc: 'Jarak (km) → Waktu tempuh → Biaya tarif.',
+                detail: 'Fungsi g(x) menghitung estimasi waktu tempuh dari jarak. Fungsi f(y) menghitung tarif dari waktu. Komposisi (f ∘ g)(x) menentukan tarif langsung dari jarak tempat.'
+            }
+        ];
+
+        function renderDuniawiCards() {
+            const grid = document.getElementById('duniawi-cards-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            DUNIAWI_CASES.forEach(c => {
+                const card = document.createElement('div');
+                card.className = "bg-white p-5 rounded-2xl border border-slate-200 hover:border-amber-400 hover:shadow-md cursor-pointer transition-all space-y-2";
+                card.onclick = () => selectDuniawiCase(c);
+                card.innerHTML = `
+                    <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-lg mb-2">
+                        <i class="fa-solid ${c.icon}"></i>
+                    </div>
+                    <h4 class="font-bold text-slate-800 text-xs">${c.title}</h4>
+                    <p class="text-[11px] text-slate-500 leading-relaxed">${c.desc}</p>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function selectDuniawiCase(c) {
+            const box = document.getElementById('duniawi-detail-box');
+            box.classList.remove('hidden');
+            box.innerHTML = `
+                <div class="flex items-center gap-3 border-b border-slate-800 pb-3">
+                    <i class="fa-solid ${c.icon} text-amber-400 text-xl"></i>
+                    <h4 class="font-bold text-sm text-amber-300">${c.title}</h4>
+                </div>
+                <p class="text-xs text-slate-200 leading-relaxed">${c.detail}</p>
+                <div class="bg-slate-800 p-3 rounded-xl text-xs text-amber-200 border border-slate-700 flex items-center justify-between">
+                    <span>Eksplorasi modul duniawi selesai!</span>
+                    <i class="fa-solid fa-circle-check text-emerald-400"></i>
+                </div>
+            `;
+
+            const btn = document.getElementById('btn-finish-duniawi');
+            btn.disabled = false;
+            btn.className = "bg-gradient-to-r from-amber-500 to-gold-500 text-white font-bold py-3 px-6 rounded-xl text-xs shadow-md transition-all flex items-center gap-2 hover:opacity-90 cursor-pointer";
+            SoundFX.playCorrect();
+        }
+
+        function finishDuniawi() {
+            markModuleCompleted('D');
+            openModule('U');
+        }
+    </script>
+
+    <script>
+        // =========================================================================
+        // MODUL U — UKHROWI (Islamic Character & Spiritual Reflection)
+        // =========================================================================
+        function renderUkhrowiModule(container) {
+            container.innerHTML = `
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+                    <div class="border-b border-slate-100 pb-4">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-bold mb-2">
+                            <i class="fa-solid fa-heart"></i> Tahap U — Ukhrowi
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-900">Refleksi Karakter & Keteraturan Proses</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                            Memahami hubungan antara ketelitian alur fungsi matematika dengan nilai karakter Islami dalam kehidupan sehari-hari.
+                        </p>
+                    </div>
+
+                    <!-- HADITH REFLECTION CARD -->
+                    <div class="bg-gradient-to-br from-slate-900 via-rose-950 to-slate-900 text-white rounded-2xl p-6 border border-rose-900/50 space-y-4">
+                        <div class="flex items-center gap-2 text-rose-300 font-bold text-xs uppercase">
+                            <i class="fa-solid fa-star-and-crescent"></i> Mutu Pekerjaan & Ketelitian (Itqan)
+                        </div>
+                        
+                        <blockquote class="text-sm font-medium italic text-slate-200 border-l-4 border-rose-500 pl-4 py-1">
+                            "Sesungguhnya Allah menyukai apabila seseorang dari kamu melakukan suatu pekerjaan, ia melakukannya dengan ITQAN (tekun, teliti, dan sempurna)."
+                        </blockquote>
+                        <div class="text-[11px] text-rose-300 text-right font-semibold">― HR. Thabrani & Baihaqi</div>
+
+                        <p class="text-xs text-slate-300 leading-relaxed border-t border-slate-800 pt-3">
+                            Sebagaimana komposisi fungsi membutuhkan <strong>urutan yang teliti dan benar</strong> agar menghasilkan keluaran yang dipercaya, demikian pula setiap amalan, ibadah (seperti wudhu dan shalat), serta tanggung jawab hidup kita memerlukan proses yang jujur dan bersungguh-sungguh.
+                        </p>
+                    </div>
+
+                    <!-- SELF-REFLECTION CHECKLIST -->
+                    <div class="bg-rose-50/60 border border-rose-100 rounded-2xl p-5 space-y-4">
+                        <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-clipboard-check text-rose-600"></i>
+                            Komitmen Sikap Diri
+                        </h4>
+
+                        <div class="space-y-3 text-xs" id="ukhrowi-checklist">
+                            <label class="flex items-start gap-3 bg-white p-3 rounded-xl border border-slate-200 cursor-pointer hover:border-rose-300">
+                                <input type="checkbox" onchange="checkUkhrowiProgress()" class="mt-0.5 rounded text-rose-600 focus:ring-rose-400">
+                                <span><strong>Ketelitian:</strong> Saya akan selalu memeriksa kembali langkah penyelesaian matematika dan tugas sekolah secara cermat.</span>
+                            </label>
+                            <label class="flex items-start gap-3 bg-white p-3 rounded-xl border border-slate-200 cursor-pointer hover:border-rose-300">
+                                <input type="checkbox" onchange="checkUkhrowiProgress()" class="mt-0.5 rounded text-rose-600 focus:ring-rose-400">
+                                <span><strong>Amanah & Kejujuran:</strong> Saya menghargai proses berpikir dan tidak tergesa-gesa mencari jawaban instan tanpa memahami logisnya.</span>
+                            </label>
+                            <label class="flex items-start gap-3 bg-white p-3 rounded-xl border border-slate-200 cursor-pointer hover:border-rose-300">
+                                <input type="checkbox" onchange="checkUkhrowiProgress()" class="mt-0.5 rounded text-rose-600 focus:ring-rose-400">
+                                <span><strong>Keteraturan:</strong> Saya memahami bahwa urutan proses dalam kehidupan menentukan kualitas hasil akhir yang kita raih.</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Finish Module Button -->
+                    <div class="flex justify-end pt-4 border-t border-slate-100">
+                        <button id="btn-finish-ukhrowi" disabled onclick="finishUkhrowi()" class="bg-slate-300 text-slate-500 font-bold py-3 px-6 rounded-xl text-xs transition-all flex items-center gap-2">
+                            <span>Lanjut ke Final Challenge</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function checkUkhrowiProgress() {
+            const checkboxes = document.querySelectorAll('#ukhrowi-checklist input[type="checkbox"]');
+            const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+            const btn = document.getElementById('btn-finish-ukhrowi');
+
+            if (allChecked) {
+                btn.disabled = false;
+                btn.className = "bg-gradient-to-r from-rose-500 to-pink-500 text-white font-bold py-3 px-6 rounded-xl text-xs shadow-md transition-all flex items-center gap-2 hover:opacity-90 cursor-pointer";
+                SoundFX.playCorrect();
+            }
+        }
+
+        function finishUkhrowi() {
+            markModuleCompleted('U');
+            openModule('FINAL');
+        }
+    </script>
+
+    <script>
+        // =========================================================================
+        // FINAL CHALLENGE — MISI MASTER FUNGSI
+        // =========================================================================
+        function renderFinalChallengeModule(container) {
+            container.innerHTML = `
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+                    <div class="border-b border-slate-100 pb-4">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold mb-2">
+                            <i class="fa-solid fa-trophy"></i> Final Function Mission
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-900">Ujian Akhir: Misi Pembalikan Operasi Pabrik</h3>
+                        <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                            Gabungkan seluruh pengetahuan komposisi dan invers fungsi untuk memecahkan kasus kompleks berikut!
+                        </p>
+                    </div>
+
+                    <!-- MISSION CASE CARD -->
+                    <div class="bg-slate-900 text-white rounded-2xl p-6 space-y-4">
+                        <div class="text-xs font-bold text-amber-400 uppercase">Skenario Operasi Produksi</div>
+                        <p class="text-xs text-slate-200 leading-relaxed">
+                            Sebuah pabrik pengolahan makanan mengalami dua tahap produksi berurutan:
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                            <div class="bg-slate-800 p-3.5 rounded-xl border border-slate-700">
+                                <strong>Tahap 1 (Pengolahan):</strong><br>
+                                g(x) = 3x + 5 (x: kg bahan mentah)
+                            </div>
+                            <div class="bg-slate-800 p-3.5 rounded-xl border border-slate-700">
+                                <strong>Tahap 2 (Pengemasan):</strong><br>
+                                f(y) = 2y - 10 (y: unit setengah jadi)
+                            </div>
+                        </div>
+
+                        <div class="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-xs text-amber-200 font-bold">
+                            Tugas: Jika total produk akhir yang berhasil dikemas adalah <strong>100 unit</strong>, berapakah kg bahan mentah (x) awal yang dimasukkan?
+                        </div>
+                    </div>
+
+                    <!-- GUIDED STEP INPUTS -->
+                    <div class="space-y-4">
+                        <!-- Step 1: Form Composition -->
+                        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2 text-xs">
+                            <span class="font-bold text-slate-800">Langkah 1: Bentuk fungsi komposisi total (f ∘ g)(x):</span>
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono">(f ∘ g)(x) = </span>
+                                <input type="text" id="final-s1-input" placeholder="Contoh: 6x - 0" class="p-2 rounded-lg border border-slate-300 font-mono text-xs w-48">
+                                <button onclick="checkFinalS1()" class="bg-slate-800 text-white px-3 py-2 rounded-lg font-bold">Cek</button>
+                            </div>
+                            <div id="final-s1-fb" class="hidden font-semibold"></div>
+                        </div>
+
+                        <!-- Step 2: Form Inverse -->
+                        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2 text-xs">
+                            <span class="font-bold text-slate-800">Langkah 2: Tentukan rumus fungsi invers (f ∘ g)⁻¹(z):</span>
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono">(f ∘ g)⁻¹(z) = </span>
+                                <input type="text" id="final-s2-input" placeholder="Contoh: (z + 0) / 6" class="p-2 rounded-lg border border-slate-300 font-mono text-xs w-48">
+                                <button onclick="checkFinalS2()" class="bg-slate-800 text-white px-3 py-2 rounded-lg font-bold">Cek</button>
+                            </div>
+                            <div id="final-s2-fb" class="hidden font-semibold"></div>
+                        </div>
+
+                        <!-- Step 3: Compute Initial Raw Material -->
+                        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-2 text-xs">
+                            <span class="font-bold text-slate-800">Langkah 3: Hitung bahan mentah awal (x) untuk z = 100 unit:</span>
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono">x = </span>
+                                <input type="number" id="final-s3-input" placeholder="Isikan angka kg" class="p-2 rounded-lg border border-slate-300 font-mono text-xs w-36">
+                                <button onclick="checkFinalS3()" class="bg-slate-800 text-white px-3 py-2 rounded-lg font-bold">Cek</button>
+                            </div>
+                            <div id="final-s3-fb" class="hidden font-semibold"></div>
+                        </div>
+                    </div>
+
+                    <!-- Finish Module Button -->
+                    <div class="flex justify-end pt-4 border-t border-slate-100">
+                        <button id="btn-finish-final" disabled onclick="finishFinalChallenge()" class="bg-slate-300 text-slate-500 font-bold py-3 px-6 rounded-xl text-xs transition-all flex items-center gap-2">
+                            <span>Lihat Hasil & Sertifikat</span>
+                            <i class="fa-solid fa-award"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        let f1Passed = false, f2Passed = false, f3Passed = false;
+
+        function checkFinalS1() {
+            const v = document.getElementById('final-s1-input').value.toLowerCase().replace(/\s+/g, '');
+            const fb = document.getElementById('final-s1-fb');
+            fb.classList.remove('hidden');
+
+            if (v.includes('6x') && (v.includes('0') || v.length <= 4)) {
+                fb.className = "text-emerald-600";
+                fb.innerText = "Tepat! f(3x + 5) = 2(3x + 5) - 10 = 6x + 10 - 10 = 6x.";
+                f1Passed = true;
+                SoundFX.playCorrect();
+            } else {
+                fb.className = "text-rose-600";
+                fb.innerText = "Belum tepat. f(g(x)) = 2(3x + 5) - 10 = 6x + 10 - 10!";
+                SoundFX.playWrong();
+            }
+            checkFinalMissionPassed();
+        }
+
+        function checkFinalS2() {
+            const v = document.getElementById('final-s2-input').value.toLowerCase().replace(/\s+/g, '');
+            const fb = document.getElementById('final-s2-fb');
+            fb.classList.remove('hidden');
+
+            if (v.includes('/6') || v.includes('z/6') || v.includes('x/6')) {
+                fb.className = "text-emerald-600";
+                fb.innerText = "Tepat! Invers dari y = 6x adalah x = y / 6.";
+                f2Passed = true;
+                SoundFX.playCorrect();
+            } else {
+                fb.className = "text-rose-600";
+                fb.innerText = "Belum tepat. Invers fungsi perkalian y = 6x adalah pembagian x = z / 6!";
+                SoundFX.playWrong();
+            }
+            checkFinalMissionPassed();
+        }
+
+        function checkFinalS3() {
+            const v = parseFloat(document.getElementById('final-s3-input').value);
+            const fb = document.getElementById('final-s3-fb');
+            fb.classList.remove('hidden');
+
+            if (Math.abs(v - 16.67) < 0.2 || Math.abs(v - 16.6) < 0.2 || v === 16 || Math.abs(v - 16.666) < 0.1) {
+                fb.className = "text-emerald-600";
+                fb.innerText = "Sempurna! x = 100 / 6 = 16.67 kg bahan mentah.";
+                f3Passed = true;
+                SoundFX.playCorrect();
+            } else {
+                fb.className = "text-rose-600";
+                fb.innerText = "Belum tepat. Bagi total unit (100) dengan koefisien 6!";
+                SoundFX.playWrong();
+            }
+            checkFinalMissionPassed();
+        }
+
+        function checkFinalMissionPassed() {
+            if (f1Passed && f2Passed && f3Passed) {
+                const btn = document.getElementById('btn-finish-final');
+                btn.disabled = false;
+                btn.className = "bg-gradient-to-r from-amber-500 to-gold-500 text-white font-bold py-3 px-6 rounded-xl text-xs shadow-md transition-all flex items-center gap-2 hover:opacity-90 cursor-pointer";
+            }
+        }
+
+        function finishFinalChallenge() {
+            markModuleCompleted('FINAL');
+            renderFinalSummaryReport();
+        }
+
+        // =========================================================================
+        // FINAL SUMMARY REPORT & BADGES WALL
+        // =========================================================================
+        function renderFinalSummaryReport() {
+            const area = document.getElementById('module-content-area');
+            const lvl = calculateLevel(APP_STATE.user.points);
+
+            area.innerHTML = `
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xl space-y-6 text-center">
+                    <div class="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-tr from-amber-400 to-gold-500 text-white flex items-center justify-center text-4xl shadow-lg">
+                        <i class="fa-solid fa-crown"></i>
+                    </div>
+
+                    <div>
+                        <h3 class="text-2xl font-black text-slate-900">Selamat! Kamu Lulus Misi FUNCTION LAB</h3>
+                        <p class="text-xs text-slate-600 mt-1">Laporan Hasil Belajar Matematika Terpadu JSIT</p>
+                    </div>
+
+                    <!-- USER STATS SUMMARY CARD -->
+                    <div class="bg-slate-900 text-white rounded-2xl p-6 grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+                        <div>
+                            <span class="text-[10px] text-slate-400 uppercase">Nama Siswa</span>
+                            <div class="font-bold text-sky-400 text-sm mt-1">${APP_STATE.user.nama}</div>
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-slate-400 uppercase">Kelas</span>
+                            <div class="font-bold text-sky-400 text-sm mt-1">${APP_STATE.user.kelas}</div>
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-slate-400 uppercase">Total Poin</span>
+                            <div class="font-black text-amber-400 text-base mt-1">${APP_STATE.user.points} PTS</div>
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-slate-400 uppercase">Gelar Level</span>
+                            <div class="font-bold text-teal-400 text-xs mt-1">${lvl.name}</div>
+                        </div>
+                    </div>
+
+                    <!-- COMPETENCY BREAKDOWN -->
+                    <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200 text-left space-y-3 text-xs">
+                        <h4 class="font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-pie text-sky-600"></i>
+                            Penguasaan Indikator Pembelajaran
+                        </h4>
+                        
+                        <div>
+                            <div class="flex justify-between mb-1 text-slate-700 font-semibold">
+                                <span>Konsep Komposisi Fungsi (f ∘ g)</span>
+                                <span class="text-emerald-600">100% (Sangat Baik)</span>
+                            </div>
+                            <div class="w-full bg-slate-200 rounded-full h-2">
+                                <div class="bg-emerald-500 h-2 rounded-full" style="width: 100%"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between mb-1 text-slate-700 font-semibold">
+                                <span>Konsep Invers Fungsi (f⁻¹)</span>
+                                <span class="text-emerald-600">100% (Sangat Baik)</span>
+                            </div>
+                            <div class="w-full bg-slate-200 rounded-full h-2">
+                                <div class="bg-teal-500 h-2 rounded-full" style="width: 100%"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between mb-1 text-slate-700 font-semibold">
+                                <span>Problem Solving & Aplikasi Kehidupan</span>
+                                <span class="text-emerald-600">95% (Sangat Baik)</span>
+                            </div>
+                            <div class="w-full bg-slate-200 rounded-full h-2">
+                                <div class="bg-sky-500 h-2 rounded-full" style="width: 95%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 flex justify-center gap-4">
+                        <button onclick="showDashboard()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 px-6 rounded-xl text-xs transition-all">
+                            Kembali ke Dashboard
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
